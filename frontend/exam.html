@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Take Exam - Online Examination</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+        }
+        .exam-container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .timer-box {
+            background: linear-gradient(45deg, #eb3349, #f45c43);
+            color: white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 20px;
+            font-weight: bold;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(235, 51, 73, 0.4);
+        }
+        .timer-warning {
+            animation: pulse 1s infinite;
+            background: linear-gradient(45deg, #f45c43, #eb3349);
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .question-number {
+            background: #4e73df;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .question-text {
+            font-size: 18px;
+            margin: 20px 0;
+            color: #333;
+            line-height: 1.6;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option-label:hover {
+            border-color: #4e73df;
+            background: #f8f9ff;
+        }
+        .option-label.selected {
+            border-color: #4e73df;
+            background: #e8edff;
+        }
+        .option-label input {
+            margin-right: 15px;
+            transform: scale(1.3);
+        }
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+        .btn-nav {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .question-dots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .question-dot {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .question-dot.answered {
+            background: #38ef7d;
+            color: white;
+        }
+        .question-dot.unanswered {
+            background: #e0e0e0;
+            color: #666;
+        }
+        .question-dot.current {
+            border: 3px solid #4e73df;
+        }
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            background: #e0e0e0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Timer -->
+<div class="timer-box" id="timer">
+    ⏱️ <span id="timeDisplay">00:00</span>
+</div>
+
+<div class="exam-container">
+    <div class="question-header">
+        <div>
+            <h4 id="examName">Exam Name</h4>
+            <p class="text-muted" id="examInfo">Loading...</p>
+        </div>
+        <div class="question-number">
+            Q<span id="currentQ">1</span>/<span id="totalQ">0</span>
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+
+    <!-- Question Display -->
+    <div class="question-text" id="questionText">
+        Loading question...
+    </div>
+
+    <!-- Options -->
+    <div class="options-container" id="optionsContainer">
+        <!-- Options will be dynamically inserted here -->
+    </div>
+
+    <!-- Question Navigation Dots -->
+    <div class="question-dots" id="questionDots">
+        <!-- Dots will be dynamically inserted here -->
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="navigation-buttons">
+        <button class="btn btn-secondary btn-nav" id="prevBtn" onclick="prevQuestion()">← Previous</button>
+        <button class="btn btn-primary btn-nav" id="nextBtn" onclick="nextQuestion()">Next →</button>
+        <button class="btn btn-success btn-nav" id="submitBtn" onclick="submitExam()" style="display: none;">Submit Exam ✓</button>
+    </div>
+</div>
+
+<script>
+    // Global variables
+    let questions = [];
+    let currentIndex = 0;
+    let userAnswers = {};
+    let examDuration = 0;
+    let timerInterval;
+    let examId = null;
+    let examName = "";
+
+    // Get exam ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    examId = urlParams.get('examId');
+
+    if (!examId) {
+        alert("No exam selected!");
+        window.location.href = "exams.html";
+    }
+
+    // Check if user is logged in
+    const userId = localStorage.getItem("userId");
+    if (!userId) {
+        window.location.href = "login.html";
+    }
+
+    // Prevent page refresh
+    window.onbeforeunload = function() {
+        return "Are you sure you want to leave? Your exam progress will be lost!";
+    };
+
+    // Initialize exam
+    async function initExam() {
+        try {
+            // Check if already attempted
+            const checkRes = await fetch(`http://localhost:5000/api/results/check/${userId}/${examId}`);
+            const checkData = await checkRes.json();
+            
+            if (checkData.attempted) {
+                alert(`You have already attempted this exam!\nYour Score: ${checkData.score}/${checkData.total}`);
+                window.location.href = "dashboard.html";
+                return;
+            }
+
+            // Get exam details
+            const examRes = await fetch(`http://localhost:5000/api/exams/${examId}`);
+            const exam = await examRes.json();
+            
+            examName = exam.name;
+            examDuration = exam.duration;
+            
+            document.getElementById("examName").textContent = exam.name;
+            document.getElementById("examInfo").textContent = `Duration: ${exam.duration} minutes | Total Marks: ${exam.totalMarks}`;
+
+            // Load questions
+            const questionsRes = await fetch(`http://localhost:5000/api/questions/${examId}`);
+            questions = await questionsRes.json();
+
+            if (questions.length === 0) {
+                alert("No questions available for this exam!");
+                window.location.href = "dashboard.html";
+                return;
+            }
+
+            // Shuffle questions for randomness
+            questions = shuffleArray(questions);
+
+            document.getElementById("totalQ").textContent = questions.length;
+
+            // Start timer
+            startTimer(examDuration * 60);
+
+            // Display first question
+            displayQuestion(0);
+
+            // Generate question dots
+            generateQuestionDots();
+
+        } catch (err) {
+            console.error(err);
+            alert("Error loading exam!");
+            window.location.href = "dashboard.html";
+        }
+    }
+
+    // Shuffle array
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // Start timer
+    function startTimer(seconds) {
+        let time = seconds;
+        const timerDisplay = document.getElementById("timeDisplay");
+        const timerBox = document.getElementById("timer");
+
+        timerInterval = setInterval(() => {
+            const minutes = Math.floor(time / 60);
+            const secs = time % 60;
+            
+            timerDisplay.textContent = `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Warning when less than 5 minutes
+            if (time < 300) {
+                timerBox.classList.add("timer-warning");
+            }
+
+            // Time up
+            if (time <= 0) {
+                clearInterval(timerInterval);
+                alert("Time's up! Your exam will be submitted automatically.");
+                submitExam();
+            }
+
+            time--;
+        }, 1000);
+    }
+
+    // Display question
+    function displayQuestion(index) {
+        currentIndex = index;
+        const question = questions[index];
+
+        document.getElementById("currentQ").textContent = index + 1;
+        document.getElementById("questionText").textContent = question.question;
+
+        // Update progress
+        const answered = Object.keys(userAnswers).length;
+        const progress = (answered / questions.length) * 100;
+        document.getElementById("progressFill").style.width = `${progress}%`;
+
+        // Generate options
+        const optionsContainer = document.getElementById("optionsContainer");
+        optionsContainer.innerHTML = "";
+
+        question.options.forEach((option, i) => {
+            const label = document.createElement("label");
+            label.className = "option-label";
+            if (userAnswers[index] === option) {
+                label.classList.add("selected");
+            }
+
+            label.innerHTML = `
+                <input type="radio" name="option" value="${option}" 
+                    ${userAnswers[index] === option ? 'checked' : ''} 
+                    onchange="selectOption('${option}')">
+                <span>${option}</span>
+            `;
+            optionsContainer.appendChild(label);
+        });
+
+        // Update dots
+        updateQuestionDots();
+
+        // Update navigation buttons
+        document.getElementById("prevBtn").style.display = index === 0 ? "none" : "inline-block";
+        
+        if (index === questions.length - 1) {
+            document.getElementById("nextBtn").style.display = "none";
+            document.getElementById("submitBtn").style.display = "inline-block";
+        } else {
+            document.getElementById("nextBtn").style.display = "inline-block";
+            document.getElementById("submitBtn").style.display = "none";
+        }
+    }
+
+    // Select option
+    function selectOption(option) {
+        userAnswers[currentIndex] = option;
+        
+        // Update visual selection
+        const labels = document.querySelectorAll(".option-label");
+        labels.forEach(label => {
+            if (label.querySelector("input").value === option) {
+                label.classList.add("selected");
+            } else {
+                label.classList.remove("selected");
+            }
+        });
+
+        updateQuestionDots();
+    }
+
+    // Generate question dots
+    function generateQuestionDots() {
+        const dotsContainer = document.getElementById("questionDots");
+        dotsContainer.innerHTML = "";
+
+        questions.forEach((_, index) => {
+            const dot = document.createElement("div");
+            dot.className = "question-dot";
+            dot.textContent = index + 1;
+            dot.onclick = () => displayQuestion(index);
+            dotsContainer.appendChild(dot);
+        });
+    }
+
+    // Update question dots
+    function updateQuestionDots() {
+        const dots = document.querySelectorAll(".question-dot");
+        dots.forEach((dot, index) => {
+            dot.classList.remove("answered", "unanswered", "current");
+            
+            if (userAnswers.hasOwnProperty(index)) {
+                dot.classList.add("answered");
+            } else {
+                dot.classList.add("unanswered");
+            }
+
+            if (index === currentIndex) {
+                dot.classList.add("current");
+            }
+        });
+    }
+
+    // Previous question
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            displayQuestion(currentIndex - 1);
+        }
+    }
+
+    // Next question
+    function nextQuestion() {
+        if (currentIndex < questions.length - 1) {
+            displayQuestion(currentIndex + 1);
+        }
+    }
+
+    // Submit exam
+    async function submitExam() {
+        // Clear the beforeunload event
+        window.onbeforeunload = null;
+
+        clearInterval(timerInterval);
+
+        // Calculate score
+        let score = 0;
+        questions.forEach((question, index) => {
+            if (userAnswers[index] === question.correctAnswer) {
+                score++;
+            }
+        });
+
+        // Save result - with proper error handling
+        try {
+            await fetch("http://localhost:5000/api/results/add", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    userId: userId,
+                    examId: examId,
+                    examName: examName,
+                    score: score,
+                    total: questions.length
+                })
+            });
+
+            // Show result
+            const percentage = ((score / questions.length) * 100).toFixed(2);
+            let message = `You scored ${score} out of ${questions.length} (${percentage}%)`;
+            
+            if (percentage >= 60) {
+                message += "\n🎉 Congratulations! You passed!";
+            } else {
+                message += "\n📚 Keep studying! You can do better!";
+            }
+
+            alert(message);
+            window.location.href = "my-results.html";
+
+        } catch (err) {
+            console.error(err);
+            alert("Error submitting exam! Your answers may not have been saved. Please check your results page.");
+            window.location.href = "my-results.html";
+        }
+    }
+
+    // Initialize on page load
+    initExam();
+</script>
+
+</body>
+</html>
+

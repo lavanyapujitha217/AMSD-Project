@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>All Results - Admin Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+        }
+        .results-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .result-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+        }
+        .result-table th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            color: #4e73df;
+            font-weight: bold;
+        }
+        .result-table td {
+            padding: 15px;
+            background: #fff;
+            vertical-align: middle;
+        }
+        .result-table tr {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .result-table tr td:first-child {
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+        .result-table tr td:last-child {
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+        .score-badge {
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .pass {
+            background: #d4edda;
+            color: #155724;
+        }
+        .fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #4e73df;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .back-btn:hover {
+            background: #2e59d9;
+            color: white;
+        }
+        .student-info {
+            font-weight: 500;
+        }
+        .student-email {
+            font-size: 12px;
+            color: #888;
+        }
+    </style>
+    
+    <script>
+        // Check if admin is logged in
+        const role = localStorage.getItem("role");
+        if (role !== "admin") {
+            alert("Access Denied! Admin only.");
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="#">ExamPortal - Admin</a>
+        <div>
+            <a href="admin.html" class="btn btn-light btn-sm me-2">Dashboard</a>
+            <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <a href="admin.html" class="back-btn">← Back to Admin</a>
+    
+    <div class="results-container">
+        <h2 style="color: #4e73df; margin-bottom: 25px;">📊 All Student Results</h2>
+        
+        <div class="mb-3">
+            <input type="text" id="searchInput" class="form-control" placeholder="Search by student name or exam..." onkeyup="filterResults()">
+        </div>
+        
+        <div id="results">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading results...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allResults = [];
+
+    async function loadResults() {
+        try {
+            const res = await fetch("http://localhost:5000/api/results");
+            allResults = await res.json();
+
+            displayResults(allResults);
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById("results").innerHTML = `
+                <div class="alert alert-danger">Error loading results</div>
+            `;
+        }
+    }
+
+    function displayResults(results) {
+        const container = document.getElementById("results");
+
+        if (!results || results.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5">
+                    <h4 style="color: #888;">📚 No Results Yet</h4>
+                </div>
+            `;
+            return;
+        }
+
+        let html = `
+            <table class="result-table">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Exam</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        results.forEach(result => {
+            const percentage = result.percentage || ((result.score / result.total) * 100).toFixed(2);
+            const isPass = percentage >= 60;
+            const studentName = result.userId ? result.userId.name : "Unknown";
+            const studentEmail = result.userId ? result.userId.email : "";
+            const date = new Date(result.date).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+
+            html += `
+                <tr>
+                    <td>
+                        <div class="student-info">${studentName}</div>
+                        <div class="student-email">${studentEmail}</div>
+                    </td>
+                    <td>${result.examName}</td>
+                    <td><strong>${result.score}/${result.total}</strong></td>
+                    <td>
+                        <span class="score-badge ${isPass ? 'pass' : 'fail'}">
+                            ${percentage}%
+                        </span>
+                    </td>
+                    <td>${date}</td>
+                </tr>
+            `;
+        });
+
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+    }
+
+    function filterResults() {
+        const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+        
+        const filtered = allResults.filter(result => {
+            const studentName = result.userId ? result.userId.name.toLowerCase() : "";
+            const studentEmail = result.userId ? result.userId.email.toLowerCase() : "";
+            const examName = result.examName ? result.examName.toLowerCase() : "";
+            
+            return studentName.includes(searchTerm) || 
+                   studentEmail.includes(searchTerm) || 
+                   examName.includes(searchTerm);
+        });
+
+        displayResults(filtered);
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    // Load results on page load
+    loadResults();
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Online Examination</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .dashboard-container {
+            max-width: 800px;
+            margin: 50px auto;
+            text-align: center;
+        }
+        .welcome-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        .welcome-card h2 {
+            color: #4e73df;
+            margin-bottom: 10px;
+        }
+        .dashboard-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .btn-exam {
+            padding: 15px 30px;
+            width: 250px;
+            font-size: 18px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .btn-exam:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-results {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+        }
+        .btn-logout {
+            background: linear-gradient(45deg, #eb3349, #f45c43);
+            margin-top: 20px;
+        }
+    </style>
+    
+    <script>
+        // Check if user is logged in
+        const userId = localStorage.getItem("userId");
+        if (!userId) {
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="#">ExamPortal</a>
+        <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container dashboard-container">
+    <div class="welcome-card">
+        <h2>Welcome, <span id="userName">Student</span>!</h2>
+        <p class="text-muted">Ready to take your exam?</p>
+    </div>
+
+    <div class="dashboard-buttons">
+        <a href="exams.html" class="btn-exam">📝 Take Exam</a>
+        <a href="my-results.html" class="btn-exam btn-results">📊 My Results</a>
+        <button onclick="logout()" class="btn-exam btn-logout">🚪 Logout</button>
+    </div>
+</div>
+
+<script>
+    // Display user name
+    const name = localStorage.getItem("name");
+    if (name) {
+        document.getElementById("userName").textContent = name;
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+</script>
+
+</body>
+</html>
+

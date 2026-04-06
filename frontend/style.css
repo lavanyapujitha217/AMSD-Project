@@ -1,0 +1,60 @@
+/* Background Gradient */
+body {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* Navbar Styling */
+.navbar {
+    background: linear-gradient(90deg, #141e30, #243b55) !important;
+}
+
+/* Navbar Brand */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 22px;
+    letter-spacing: 1px;
+}
+
+/* Hero Section */
+.display-4 {
+    font-weight: 700;
+    color: #ffffff !important;
+}
+
+.lead {
+    color: #f8f9fa;
+}
+
+/* Start Button */
+.btn-primary {
+    background: linear-gradient(45deg, #ff512f, #dd2476);
+    border: none;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.btn-primary:hover {
+    transform: scale(1.05);
+    transition: 0.3s;
+}
+
+/* Cards Styling */
+.card {
+    border: none;
+    border-radius: 15px;
+    background: #ffffff;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+/* Card Titles */
+.card h5 {
+    color: #4e73df;
+    font-weight: bold;
+}
+

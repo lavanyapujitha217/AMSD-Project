@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Results - Online Examination</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+        }
+        .results-container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .result-card {
+            border: none;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .result-card:hover {
+            transform: translateY(-5px);
+        }
+        .score-badge {
+            font-size: 28px;
+            font-weight: bold;
+            padding: 15px 25px;
+            border-radius: 10px;
+        }
+        .pass {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            color: white;
+        }
+        .fail {
+            background: linear-gradient(45deg, #eb3349, #f45c43);
+            color: white;
+        }
+        .exam-name {
+            color: #4e73df;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .date-text {
+            color: #888;
+            font-size: 14px;
+        }
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #4e73df;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .back-btn:hover {
+            background: #2e59d9;
+            color: white;
+        }
+    </style>
+    
+    <script>
+        // Check if user is logged in
+        const userId = localStorage.getItem("userId");
+        if (!userId) {
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="#">ExamPortal</a>
+        <div>
+            <a href="dashboard.html" class="btn btn-light btn-sm me-2">Dashboard</a>
+            <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <a href="dashboard.html" class="back-btn">← Back to Dashboard</a>
+    
+    <div class="results-container">
+        <h2 style="color: #4e73df; margin-bottom: 25px;">📊 My Results</h2>
+        <div id="results">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading results...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadResults() {
+        try {
+            const userId = localStorage.getItem("userId");
+            const name = localStorage.getItem("name");
+
+            const res = await fetch(`http://localhost:5000/api/results/user/${userId}`);
+            const results = await res.json();
+
+            const container = document.getElementById("results");
+
+            if (!results || results.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <h4 style="color: #888;">📚 No Exams Attempted Yet</h4>
+                        <p class="text-muted">Start your first exam now!</p>
+                        <a href="exams.html" class="btn btn-primary mt-3">Take an Exam</a>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = "";
+
+            results.forEach(result => {
+                const percentage = result.percentage || ((result.score / result.total) * 100).toFixed(2);
+                const isPass = percentage >= 60;
+                const date = new Date(result.date).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                container.innerHTML += `
+                    <div class="result-card">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="exam-name">${result.examName}</div>
+                                <div class="date-text mt-1">📅 ${date}</div>
+                            </div>
+                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                <div class="score-badge ${isPass ? 'pass' : 'fail'}">
+                                    ${result.score}/${result.total}
+                                    <div style="font-size: 14px;">${percentage}%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById("results").innerHTML = `
+                <div class="alert alert-danger">Error loading results</div>
+            `;
+        }
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    // Load results on page load
+    loadResults();
+</script>
+
+</body>
+</html>
+

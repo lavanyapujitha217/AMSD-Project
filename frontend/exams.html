@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Available Exams - Online Examination</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+        }
+        .exams-container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .exam-card {
+            border: none;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #f8f9ff, #fff);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .exam-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .exam-info h3 {
+            color: #4e73df;
+            margin-bottom: 10px;
+        }
+        .exam-details {
+            display: flex;
+            gap: 20px;
+            color: #666;
+        }
+        .exam-detail {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-start {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            color: white;
+            padding: 15px 35px;
+            border-radius: 25px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(17, 153, 142, 0.4);
+            color: white;
+        }
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #4e73df;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        .back-btn:hover {
+            background: #2e59d9;
+            color: white;
+        }
+    </style>
+    
+    <script>
+        // Check if user is logged in
+        const userId = localStorage.getItem("userId");
+        if (!userId) {
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="#">ExamPortal</a>
+        <div>
+            <a href="dashboard.html" class="btn btn-light btn-sm me-2">Dashboard</a>
+            <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <a href="dashboard.html" class="back-btn">← Back to Dashboard</a>
+    
+    <div class="exams-container">
+        <h2 style="color: #4e73df; margin-bottom: 25px;">📝 Available Exams</h2>
+        <div id="examList">
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading exams...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function loadExams() {
+        try {
+            const res = await fetch("http://localhost:5000/api/exams");
+            const exams = await res.json();
+
+            const container = document.getElementById("examList");
+
+            if (!exams || exams.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <h4 style="color: #888;">📚 No Exams Available</h4>
+                        <p class="text-muted">Please check back later!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = "";
+
+            exams.forEach(exam => {
+                container.innerHTML += `
+                    <div class="exam-card">
+                        <div class="exam-info">
+                            <h3>${exam.name}</h3>
+                            <div class="exam-details">
+                                <span class="exam-detail">⏱️ ${exam.duration} minutes</span>
+                                <span class="exam-detail">📊 ${exam.totalMarks} marks</span>
+                            </div>
+                        </div>
+                        <button class="btn-start" onclick="startExam('${exam._id}')">
+                            Start Exam ▶
+                        </button>
+                    </div>
+                `;
+            });
+
+        } catch (err) {
+            console.error(err);
+            document.getElementById("examList").innerHTML = `
+                <div class="alert alert-danger">Error loading exams</div>
+            `;
+        }
+    }
+
+    function startExam(examId) {
+        window.location.href = `exam.html?examId=${examId}`;
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    // Load exams on page load
+    loadExams();
+</script>
+
+</body>
+</html>
+

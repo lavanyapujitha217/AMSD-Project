@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel - Online Examination</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+        }
+        .admin-container {
+            max-width: 1000px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .section-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            background: #fafafa;
+        }
+        .section-title {
+            color: #4e73df;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #4e73df;
+        }
+        .form-control {
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .btn-add {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .btn-add:hover {
+            transform: scale(1.02);
+        }
+        .exam-list {
+            margin-top: 15px;
+        }
+        .exam-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .exam-info h5 {
+            color: #4e73df;
+            margin: 0;
+        }
+        .exam-info p {
+            margin: 5px 0 0 0;
+            color: #666;
+            font-size: 14px;
+        }
+        .btn-delete {
+            background: #eb3349;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .question-item {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #4e73df;
+        }
+        .question-text {
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        .options-list {
+            font-size: 14px;
+            color: #666;
+        }
+        .correct-answer {
+            color: #11998e;
+            font-weight: bold;
+        }
+        .btn-view-results {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        .btn-view-results:hover {
+            transform: scale(1.02);
+            color: white;
+        }
+    </style>
+    
+    <script>
+        // Check if admin is logged in
+        const role = localStorage.getItem("role");
+        if (role !== "admin") {
+            alert("Access Denied! Admin only.");
+            window.location.href = "login.html";
+        }
+    </script>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" href="#">ExamPortal - Admin</a>
+        <div>
+            <span class="text-white me-3">Welcome, <strong id="adminName">Admin</strong></span>
+            <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="admin-container">
+        
+        <!-- Create Exam Section -->
+        <div class="section-card">
+            <div class="section-title">📝 Create New Exam</div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <input type="text" id="examName" class="form-control" placeholder="Exam Name">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <input type="number" id="duration" class="form-control" placeholder="Duration (minutes)">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <input type="number" id="marks" class="form-control" placeholder="Total Marks">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <button onclick="addExam()" class="btn btn-add w-100">Add Exam</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam List Section -->
+        <div class="section-card">
+            <div class="section-title">📋 Existing Exams</div>
+            <div id="examList" class="exam-list">
+                <div class="text-center">
+                    <div class="spinner-border text-primary"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Question Section -->
+        <div class="section-card">
+            <div class="section-title">❓ Add Question</div>
+            <div class="mb-3">
+                <label class="form-label">Select Exam:</label>
+                <select id="examSelect" class="form-control" onchange="loadQuestions()">
+                    <option value="">-- Select Exam --</option>
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Question:</label>
+                <textarea id="question" class="form-control" rows="2" placeholder="Enter your question"></textarea>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6 mb-2">
+                    <input type="text" id="opt1" class="form-control" placeholder="Option 1">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" id="opt2" class="form-control" placeholder="Option 2">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" id="opt3" class="form-control" placeholder="Option 3">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <input type="text" id="opt4" class="form-control" placeholder="Option 4">
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Correct Answer:</label>
+                <select id="correct" class="form-control">
+                    <option value="">-- Select Correct Answer --</option>
+                    <option value="opt1">Option 1</option>
+                    <option value="opt2">Option 2</option>
+                    <option value="opt3">Option 3</option>
+                    <option value="opt4">Option 4</option>
+                </select>
+            </div>
+            
+            <button onclick="addQuestion()" class="btn btn-add">Add Question</button>
+        </div>
+
+        <!-- Questions List Section -->
+        <div class="section-card">
+            <div class="section-title">📚 Questions in Selected Exam</div>
+            <div id="questionList">
+                <p class="text-muted">Select an exam to view questions</p>
+            </div>
+        </div>
+
+        <!-- View All Results -->
+        <a href="result.html" class="btn-view-results">📊 View All Student Results</a>
+
+    </div>
+</div>
+
+<script>
+    let exams = [];
+
+    // Display admin name
+    const name = localStorage.getItem("name");
+    if (name) {
+        document.getElementById("adminName").textContent = name;
+    }
+
+    // ================= LOAD EXAMS =================
+    function loadExams() {
+        fetch("http://localhost:5000/api/exams")
+            .then(res => res.json())
+            .then(data => {
+                exams = data;
+                const select = document.getElementById("examSelect");
+                select.innerHTML = '<option value="">-- Select Exam --</option>';
+                
+                const examList = document.getElementById("examList");
+                
+                if (data.length === 0) {
+                    examList.innerHTML = '<p class="text-muted">No exams created yet</p>';
+                    return;
+                }
+
+                let examListHtml = '';
+                data.forEach(exam => {
+                    // Add to select dropdown
+                    const option = document.createElement("option");
+                    option.value = exam._id;
+                    option.textContent = exam.name;
+                    select.appendChild(option);
+
+                    // Add to exam list
+                    examListHtml += `
+                        <div class="exam-item">
+                            <div class="exam-info">
+                                <h5>${exam.name}</h5>
+                                <p>Duration: ${exam.duration} mins | Total Marks: ${exam.totalMarks}</p>
+                            </div>
+                            <button class="btn-delete" onclick="deleteExam('${exam._id}')">Delete</button>
+                        </div>
+                    `;
+                });
+                examList.innerHTML = examListHtml;
+            })
+            .catch(err => console.log("Exam Load Error:", err));
+    }
+
+    // ================= ADD EXAM =================
+    function addExam() {
+        const name = document.getElementById("examName").value;
+        const duration = document.getElementById("duration").value;
+        const totalMarks = document.getElementById("marks").value;
+
+        if (!name || !duration || !totalMarks) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        fetch("http://localhost:5000/api/exams/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, duration, totalMarks })
+        })
+        .then(res => res.json())
+        .then(() => {
+            alert("Exam Added ✅");
+            document.getElementById("examName").value = "";
+            document.getElementById("duration").value = "";
+            document.getElementById("marks").value = "";
+            loadExams();
+        })
+        .catch(err => console.log("Exam Add Error:", err));
+    }
+
+    // ================= DELETE EXAM =================
+    function deleteExam(id) {
+        if (confirm("Are you sure? This will also delete all questions in this exam.")) {
+            fetch(`http://localhost:5000/api/exams/${id}`, {
+                method: "DELETE"
+            })
+            .then(res => res.json())
+            .then(() => {
+                alert("Exam Deleted ✅");
+                loadExams();
+            })
+            .catch(err => console.log("Delete Error:", err));
+        }
+    }
+
+    // ================= ADD QUESTION =================
+    function addQuestion() {
+        const examId = document.getElementById("examSelect").value;
+        if (!examId) {
+            alert("Please Select Exam First");
+            return;
+        }
+
+        const questionText = document.getElementById("question").value;
+        if (!questionText) {
+            alert("Please Enter a Question");
+            return;
+        }
+
+        const opt1 = document.getElementById("opt1").value;
+        const opt2 = document.getElementById("opt2").value;
+        const opt3 = document.getElementById("opt3").value;
+        const opt4 = document.getElementById("opt4").value;
+        const correctSelect = document.getElementById("correct").value;
+
+        if (!opt1 || !opt2 || !opt3 || !opt4 || !correctSelect) {
+            alert("Please Fill All Fields");
+            return;
+        }
+
+        // Get correct answer based on selection
+        const correctAnswers = {
+            "opt1": opt1,
+            "opt2": opt2,
+            "opt3": opt3,
+            "opt4": opt4
+        };
+        const correctAnswer = correctAnswers[correctSelect];
+
+        const options = [opt1, opt2, opt3, opt4];
+
+        fetch("http://localhost:5000/api/questions/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+                examId, 
+                question: questionText, 
+                options, 
+                correctAnswer 
+            })
+        })
+        .then(res => res.json())
+        .then((data) => {
+            alert("Question Added ✅");
+            
+            // Clear form
+            document.getElementById("question").value = "";
+            document.getElementById("opt1").value = "";
+            document.getElementById("opt2").value = "";
+            document.getElementById("opt3").value = "";
+            document.getElementById("opt4").value = "";
+            document.getElementById("correct").value = "";
+
+            loadQuestions();
+        })
+        .catch(err => {
+            console.log("Question Add Error:", err);
+            alert("Error Adding Question");
+        });
+    }
+
+    // ================= LOAD QUESTIONS =================
+    function loadQuestions() {
+        const examId = document.getElementById("examSelect").value;
+        if (!examId) {
+            document.getElementById("questionList").innerHTML = '<p class="text-muted">Select an exam to view questions</p>';
+            return;
+        }
+
+        fetch(`http://localhost:5000/api/questions/${examId}`)
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById("questionList");
+                
+                if (data.length === 0) {
+                    container.innerHTML = '<p class="text-muted">No Questions Yet</p>';
+                    return;
+                }
+
+                let html = '';
+                data.forEach((q, index) => {
+                    html += `
+                        <div class="question-item">
+                            <div class="question-text">Q${index + 1}. ${q.question}</div>
+                            <div class="options-list">
+                                <div>1. ${q.options[0]}</div>
+                                <div>2. ${q.options[1]}</div>
+                                <div>3. ${q.options[2]}</div>
+                                <div>4. ${q.options[3]}</div>
+                                <div class="correct-answer mt-2">✓ Correct: ${q.correctAnswer}</div>
+                            </div>
+                            <button class="btn-delete mt-2" onclick="deleteQuestion('${q._id}')">Delete</button>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            })
+            .catch(err => console.log("Load Question Error:", err));
+    }
+
+    // ================= DELETE QUESTION =================
+    function deleteQuestion(id) {
+        if (confirm("Are you sure you want to delete this question?")) {
+            fetch(`http://localhost:5000/api/questions/${id}`, {
+                method: "DELETE"
+            })
+            .then(res => res.json())
+            .then(() => {
+                alert("Deleted ✅");
+                loadQuestions();
+            })
+            .catch(err => console.log("Delete Error:", err));
+        }
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+    }
+
+    // Initialize
+    loadExams();
+</script>
+
+</body>
+</html>
+

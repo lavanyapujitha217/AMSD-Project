@@ -1,0 +1,14 @@
+{
+  "name": "online-exam",
+  "version": "1.0.0",
+  "description": "Online Exam Application",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "install-all": "npm install --prefix backend"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+
